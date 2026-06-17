@@ -1,0 +1,42 @@
+name: Scheduled Crypto Market Scan
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout private platform repo
+        uses: actions/checkout@v4
+        with:
+          repository: WaliMuhammadd/crypto-platform
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: crypto-platform
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        working-directory: crypto-platform/backend
+        run: pip install -r requirements.txt
+
+      - name: Run scheduled scan
+        working-directory: crypto-platform/backend
+        env:
+          EXCHANGE_ID: kraken
+          REDIS_URL: ${{ secrets.UPSTASH_REDIS_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NOTIFY_TELEGRAM: "true"
+          NOTIFICATION_MIN_CONFIDENCE: "70"
+          NOTIFICATION_PRIORITY_CONFIDENCE: "80"
+          COOLDOWN_SCALP_HOURS: "4"
+          COOLDOWN_SWING_HOURS: "24"
+        run: python scripts/run_scheduled_scan.py
